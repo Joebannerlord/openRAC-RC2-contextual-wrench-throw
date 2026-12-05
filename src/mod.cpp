@@ -49,9 +49,16 @@ constexpr int wrench = 10;
 constexpr std::int16_t wrench_class = 0x47;
 constexpr std::uint8_t in_hand = 0;
 constexpr std::uint8_t returning = 11;
-constexpr const char* launcher_symbol = "func_L00_002BA508";
+
 
 using Launch = void (*)();
+
+gaddr resident(const openrac::Mod& mod, gaddr address) {
+    if (mod.version() == "pal") {
+        return address + (address == weapon_mods ? 0x88 : 0x80);
+    }
+    return address + (mod.version() == "ntsc2" && address == weapon_mods ? 8 : 0);
+}
 
 struct Player {
     openrac_play_status status;
@@ -73,31 +80,31 @@ Player player(const openrac::Mod& mod) {
         return current;
     }
     const auto memory = mod.memory();
-    const auto state = memory.ref<std::int32_t>(hero_state);
-    const auto group = memory.ref<std::int32_t>(hero_group);
+    const auto state = memory.ref<std::int32_t>(resident(mod, hero_state));
+    const auto group = memory.ref<std::int32_t>(resident(mod, hero_group));
     if (!is_foot_group(group) || state == 0x31 || state == 0x61
-        || memory.ref<gaddr>(hero_moby) == 0
-        || memory.ref<std::int32_t>(health) <= 0 || memory.ref<gaddr>(vehicle) != 0
-        || memory.ref<std::uint8_t>(hero_body) != 0 || memory.ref<std::uint8_t>(no_menu) != 0
-        || memory.ref<std::uint8_t>(no_item) != 0 || memory.ref<std::uint8_t>(no_update) != 0
-        || memory.ref<std::uint8_t>(item_tucked) != 0
-        || memory.ref<std::int32_t>(pad_lock) != 0) {
+        || memory.ref<gaddr>(resident(mod, hero_moby)) == 0
+        || memory.ref<std::int32_t>(resident(mod, health)) <= 0 || memory.ref<gaddr>(resident(mod, vehicle)) != 0
+        || memory.ref<std::uint8_t>(resident(mod, hero_body)) != 0 || memory.ref<std::uint8_t>(resident(mod, no_menu)) != 0
+        || memory.ref<std::uint8_t>(resident(mod, no_item)) != 0 || memory.ref<std::uint8_t>(resident(mod, no_update)) != 0
+        || memory.ref<std::uint8_t>(resident(mod, item_tucked)) != 0
+        || memory.ref<std::int32_t>(resident(mod, pad_lock)) != 0) {
         return current;
     }
     current.on_foot = true;
-    const auto hand = memory.ref<gaddr>(held_moby);
-    if (hand == 0 || memory.ref<std::int32_t>(held_ready) != 2) {
+    const auto hand = memory.ref<gaddr>(resident(mod, held_moby));
+    if (hand == 0 || memory.ref<std::int32_t>(resident(mod, held_ready)) != 2) {
         return current;
     }
-    current.item = memory.ref<std::int32_t>(held_item);
-    current.trigger = memory.ref<std::uint32_t>(held_trigger);
+    current.item = memory.ref<std::int32_t>(resident(mod, held_item));
+    current.trigger = memory.ref<std::uint32_t>(resident(mod, held_trigger));
     current.hand = hand;
     if (current.item == wrench && current.trigger == Square && group != 0xC
         && state != 1 && state != 0x1D) {
-        const auto request = memory.ref<std::int32_t>(equip_request);
-        const auto selected = memory.ref<std::int32_t>(next_item);
-        current.allow_throw = memory.ref<std::uint8_t>(gravity_walk) == 0
-            && memory.ref<std::uint8_t>(melee_active) == 0
+        const auto request = memory.ref<std::int32_t>(resident(mod, equip_request));
+        const auto selected = memory.ref<std::int32_t>(resident(mod, next_item));
+        current.allow_throw = memory.ref<std::uint8_t>(resident(mod, gravity_walk)) == 0
+            && memory.ref<std::uint8_t>(resident(mod, melee_active)) == 0
             && (request == 0 || request == wrench) && (selected == 0 || selected == wrench)
             && memory.ref<std::int16_t>(hand + moby_class) == wrench_class;
     }
@@ -130,11 +137,11 @@ std::vector<openrac_joint_offset> arm_joints(ArmPose pose) {
     };
 }
 
-float catch_reach(const openrac::Memory& memory, gaddr hand) {
+float catch_reach(const openrac::Mod& mod, const openrac::Memory& memory, gaddr hand) {
     float squared = 0.0f;
     for (gaddr axis = 0; axis < 12; axis += 4) {
         const float delta = memory.ref<float>(hand + moby_position + axis)
-            - memory.ref<float>(catch_position + axis);
+            - memory.ref<float>(resident(mod, catch_position) + axis);
         squared += delta * delta;
     }
     const float distance = std::sqrt(squared);
@@ -144,7 +151,8 @@ float catch_reach(const openrac::Memory& memory, gaddr hand) {
 class Controls {
 public:
     explicit Controls(openrac::Mod& mod)
-        : mod_(mod), launcher_(mod.required_function<Launch>(launcher_symbol)) {}
+        : mod_(mod), us2_(mod.version() == "ntsc2"), pal_(mod.version() == "pal"),
+          launcher_(mod.required_function<Launch>(pal_ ? "func_L00_002BA480" : us2_ ? "func_L00_002BA610" : "func_L00_002BA508")) {}
 
     void pad(int port, std::uint8_t* bytes, int size) {
         if (port != 0 || bytes == nullptr || size != report_size) {
@@ -174,7 +182,7 @@ public:
         hide_wrench_buttons(report, chord);
         if (foot_input && physical_.down(R2) && current.trigger == Circle && is_weapon(current.item)) {
             const bool lock_on_enabled =
-                (mod_.memory().read<std::uint8_t>(weapon_mods + current.item) & lock_on_bit) != 0;
+                (mod_.memory().read<std::uint8_t>(resident(mod_, weapon_mods) + current.item) & lock_on_bit) != 0;
             map_fire(report, physical_, lock_on_enabled);
         }
     }
@@ -201,12 +209,12 @@ public:
 
         const auto memory = mod_.memory();
         const auto state = memory.ref<std::uint8_t>(hand_ + moby_state);
-        const bool ready = state == in_hand && memory.ref<std::uint8_t>(wrench_thrown) == 0;
+        const bool ready = state == in_hand && memory.ref<std::uint8_t>(resident(mod_, wrench_thrown)) == 0;
         const bool caught = custom_in_flight_ && ready;
         if (caught) {
             custom_in_flight_ = false;
         }
-        const float reach = custom_in_flight_ && state == returning ? catch_reach(memory, hand_) : 0.0f;
+        const float reach = custom_in_flight_ && state == returning ? catch_reach(mod_, memory, hand_) : 0.0f;
         const auto step = motion_.step(aiming_, ready, reach, caught);
         if (step.launch) {
             launch(current.status.level, memory);
@@ -215,9 +223,10 @@ public:
     }
 
 private:
-    static gaddr launch_at(int level) {
-        return level >= 0 && static_cast<std::size_t>(level) < launch_address.size()
-            ? launch_address[level] : 0;
+    gaddr launch_at(int level) const {
+        const auto& addresses = pal_ ? launch_address_pal : us2_ ? launch_address_us2 : launch_address;
+        return level >= 0 && static_cast<std::size_t>(level) < addresses.size()
+            ? addresses[level] : 0;
     }
 
     bool same_wrench(const Player& current) const {
@@ -236,7 +245,7 @@ private:
             return;
         }
         launch_here();
-        custom_in_flight_ = memory.ref<std::uint8_t>(wrench_thrown) != 0;
+        custom_in_flight_ = memory.ref<std::uint8_t>(resident(mod_, wrench_thrown)) != 0;
     }
 
     void set_pose(ArmPose pose) {
@@ -256,6 +265,8 @@ private:
     }
 
     openrac::Mod& mod_;
+    bool us2_;
+    bool pal_;
     Launch launcher_;
     // The last raw sample remains independent of the report passed to the game's pad decoder.
     PadSample physical_{0xFF, false};
@@ -272,8 +283,8 @@ private:
 };
 
 void load(openrac::Mod& mod) {
-    if (mod.game() != "rac2" || mod.version() != "ntsc") {
-        throw openrac::Error("Contextual Wrench and Fire requires Going Commando USA v1.01");
+    if (mod.game() != "rac2" || (mod.version() != "ntsc" && mod.version() != "ntsc2" && mod.version() != "pal")) {
+        throw openrac::Error("Contextual Wrench and Fire requires Going Commando USA v1.01, USA v2.00, or PAL");
     }
     if (mod.openrac_version() != "1.1.0") {
         throw openrac::Error("Contextual Wrench and Fire was verified against OpenRAC 1.1.0");
@@ -289,4 +300,4 @@ void load(openrac::Mod& mod) {
 
 } // namespace
 
-OPENRAC_MOD_CPP("rac2-contextual-wrench", "0.1.2", load)
+OPENRAC_MOD_CPP("rac2-contextual-wrench", "0.1.3", load)

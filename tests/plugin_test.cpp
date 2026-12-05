@@ -30,6 +30,8 @@ int launch_calls = 0;
 bool bad_address = false;
 bool refusing = false;
 bool provide_launcher = true;
+bool us2 = false;
+bool pal = false;
 int joint_calls = 0;
 int joints_set = 0;
 bool pose_valid = true;
@@ -62,6 +64,9 @@ void check(bool ok, const char* why) {
 
 template <class T>
 void set(std::uint32_t addr, T value) {
+    if (pal && (addr == 0x13834C || (addr >= 0x18A000 && addr < 0x190000) || (addr >= 0x1A7A80 && addr < 0x1A7B00))) {
+        addr += addr >= 0x1A7A80 ? 0x88 : 0x80;
+    }
     std::memcpy(ram.data() + addr, &value, sizeof value);
 }
 
@@ -135,7 +140,7 @@ void check_fire() {
 }
 
 void check_lock_on() {
-    constexpr std::uint32_t mods = 0x1A7A80;
+    const std::uint32_t mods = 0x1A7A80 + (us2 ? 8 : 0);
     draw(30);
     set(mods + 30, std::uint8_t{0x10});
     check(pad(L2 | R2)[buttons] == static_cast<std::uint8_t>(~(L2 | Circle)),
@@ -235,7 +240,14 @@ int wmain(int argc, wchar_t** argv) {
 #else
 int main(int argc, char** argv) {
 #endif
-    check(argc == 2, "expected path to packaged plugin");
+    check(argc == 3, "expected path to packaged plugin and version");
+#ifdef _WIN32
+    us2 = std::wcscmp(argv[2], L"ntsc2") == 0;
+    pal = std::wcscmp(argv[2], L"pal") == 0;
+#else
+    us2 = std::strcmp(argv[2], "ntsc2") == 0;
+    pal = std::strcmp(argv[2], "pal") == 0;
+#endif
     const auto library = open_library(argv[1]);
     check(library != nullptr, "opening plugin library failed");
     const auto query = reinterpret_cast<openrac_mod_query_fn>(load_symbol(library, OPENRAC_MOD_QUERY));
@@ -246,14 +258,14 @@ int main(int argc, char** argv) {
     query(&info);
     check(info.api_major == 1 && info.api_minor == 12
               && std::strcmp(info.id, "rac2-contextual-wrench") == 0
-              && std::strcmp(info.version, "0.1.2") == 0, "plugin query matches manifest");
+              && std::strcmp(info.version, "0.1.3") == 0, "plugin query matches manifest");
 
     openrac_api api{};
     api.size = sizeof api;
     api.api_major = 1;
     api.api_minor = 20;
     api.game = "rac2";
-    api.version = "ntsc";
+    api.version = pal ? "pal" : us2 ? "ntsc2" : "ntsc";
     api.openrac_version = "1.1.0";
     api.platform = platform;
     api.memory = ram.data();
@@ -270,11 +282,11 @@ int main(int argc, char** argv) {
         return 0;
     };
     api.function = [](const char* name) -> void* {
-        return provide_launcher && std::strcmp(name, "func_L00_002BA508") == 0
+        return provide_launcher && std::strcmp(name, pal ? "func_L00_002BA480" : us2 ? "func_L00_002BA610" : "func_L00_002BA508") == 0
             ? reinterpret_cast<void*>(&native_launch) : nullptr;
     };
     api.function_at = [](openrac_gaddr address) -> void* {
-        bad_address |= address != launch_address.at(status.level);
+        bad_address |= address != (pal ? launch_address_pal : us2 ? launch_address_us2 : launch_address).at(status.level);
         return bad_address ? nullptr : reinterpret_cast<void*>(&native_launch);
     };
     api.play_status = [](openrac_play_status* out) {
@@ -303,7 +315,7 @@ int main(int argc, char** argv) {
     provide_launcher = false;
     check(load(&api, mod) != 0 && refusing, "missing native symbol must refuse load");
     refusing = false;
-    api.version = "ntsc2";
-    check(load(&api, mod) != 0 && refusing, "USA v2.00 must refuse load");
+    api.version = "other";
+    check(load(&api, mod) != 0 && refusing, "unknown version must refuse load");
     close_library(library);
 }

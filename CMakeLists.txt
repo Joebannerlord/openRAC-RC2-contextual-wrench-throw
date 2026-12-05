@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 cmake_minimum_required(VERSION 3.24)
-project(rac2_contextual_wrench VERSION 0.1.2 LANGUAGES CXX)
+project(rac2_contextual_wrench VERSION 0.1.3 LANGUAGES CXX)
 
 file(READ "${CMAKE_CURRENT_SOURCE_DIR}/sdk.lock" sdk_lock)
 string(JSON pinned_sdk GET "${sdk_lock}" version)
@@ -21,7 +21,7 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-set(mod_target rac2_contextual_wrench_012)
+set(mod_target rac2_contextual_wrench_013)
 openrac_add_mod(${mod_target} MANIFEST openrac-mod.json SOURCES src/mod.cpp)
 set_property(TARGET ${mod_target} PROPERTY CXX_STANDARD 20)
 get_target_property(package_dir ${mod_target} OPENRAC_MOD_PACKAGE_DIR)
@@ -40,5 +40,9 @@ if(BUILD_TESTING)
   target_include_directories(plugin_test PRIVATE "${OPENRAC_SDK}/include")
   target_link_libraries(plugin_test PRIVATE ${CMAKE_DL_LIBS})
   add_test(NAME contextual_plugin COMMAND plugin_test
-    "${package_dir}/lib/${OPENRAC_MOD_PLATFORM}/$<TARGET_FILE_NAME:${mod_target}>")
+    "${package_dir}/lib/${OPENRAC_MOD_PLATFORM}/$<TARGET_FILE_NAME:${mod_target}>" ntsc)
+  add_test(NAME contextual_plugin_us2 COMMAND plugin_test
+    "${package_dir}/lib/${OPENRAC_MOD_PLATFORM}/$<TARGET_FILE_NAME:${mod_target}>" ntsc2)
+  add_test(NAME contextual_plugin_pal COMMAND plugin_test
+    "${package_dir}/lib/${OPENRAC_MOD_PLATFORM}/$<TARGET_FILE_NAME:${mod_target}>" pal)
 endif()
