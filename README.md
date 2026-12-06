@@ -2,7 +2,7 @@
 
 Throw the OmniWrench while running or jumping, inspired by A Crack in Time. With a weapon drawn, R2 fires through the game's normal weapon controls.
 
-Supports **Windows and Linux x86-64**, the **OpenRAC 1.1.0** game build, and **Ratchet & Clank: Going Commando USA v1.01, Greatest Hits v2.00, and PAL** (`SCUS-97268`). The plugin uses OpenRAC mod API 1.12.
+Targets **OpenRAC 1.1.0 and 1.2.0 on Windows and Linux x86-64** with **Ratchet & Clank: Going Commando USA v1.01, Greatest Hits v2.00, and PAL**. The plugin uses OpenRAC mod API 1.12.
 
 ## Install
 

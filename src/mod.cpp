@@ -286,8 +286,9 @@ void load(openrac::Mod& mod) {
     if (mod.game() != "rac2" || (mod.version() != "ntsc" && mod.version() != "ntsc2" && mod.version() != "pal")) {
         throw openrac::Error("Contextual Wrench and Fire requires Going Commando USA v1.01, USA v2.00, or PAL");
     }
-    if (mod.openrac_version() != "1.1.0") {
-        throw openrac::Error("Contextual Wrench and Fire was verified against OpenRAC 1.1.0");
+    const auto host_version = mod.openrac_version();
+    if (host_version != "1.1.0" && host_version != "1.2.0") {
+        throw openrac::Error("Contextual Wrench and Fire supports OpenRAC 1.1.0 and 1.2.0");
     }
     if (!mod.has_api_12() || mod.api().hero_set_joints == nullptr) {
         throw openrac::Error("Contextual Wrench and Fire requires the joint-offset API");
@@ -300,4 +301,4 @@ void load(openrac::Mod& mod) {
 
 } // namespace
 
-OPENRAC_MOD_CPP("rac2-contextual-wrench", "0.1.3", load)
+OPENRAC_MOD_CPP("rac2-contextual-wrench", "0.1.4", load)

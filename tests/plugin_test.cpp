@@ -258,15 +258,16 @@ int main(int argc, char** argv) {
     query(&info);
     check(info.api_major == 1 && info.api_minor == 12
               && std::strcmp(info.id, "rac2-contextual-wrench") == 0
-              && std::strcmp(info.version, "0.1.3") == 0, "plugin query matches manifest");
+              && std::strcmp(info.version, "0.1.4") == 0, "plugin query matches manifest");
 
     openrac_api api{};
     api.size = sizeof api;
     api.api_major = 1;
-    api.api_minor = 20;
+    const auto* host_version = std::getenv("OPENRAC_TEST_HOST_VERSION");
+    api.openrac_version = host_version ? host_version : "1.2.0";
+    api.api_minor = std::strcmp(api.openrac_version, "1.2.0") == 0 ? 42 : 20;
     api.game = "rac2";
     api.version = pal ? "pal" : us2 ? "ntsc2" : "ntsc";
-    api.openrac_version = "1.1.0";
     api.platform = platform;
     api.memory = ram.data();
     api.fail = [](openrac_mod*, const char*) { refusing = true; };
@@ -312,6 +313,10 @@ int main(int argc, char** argv) {
     check_lock_on();
     check_wrench();
     check_cancellation();
+    api.openrac_version = "99.0.0";
+    check(load(&api, mod) != 0 && refusing, "unverified host version refuses");
+    refusing = false;
+    api.openrac_version = host_version ? host_version : "1.2.0";
     provide_launcher = false;
     check(load(&api, mod) != 0 && refusing, "missing native symbol must refuse load");
     refusing = false;
