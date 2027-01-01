@@ -52,7 +52,13 @@ using library_handle = void*;
 library_handle open_library(const char* path) { return dlopen(path, RTLD_NOW | RTLD_LOCAL); }
 void* load_symbol(library_handle library, const char* name) { return dlsym(library, name); }
 void close_library(library_handle library) { dlclose(library); }
+#if defined(__APPLE__) && defined(__aarch64__)
+constexpr const char* platform = "macos-arm64";
+#elif defined(__APPLE__)
+constexpr const char* platform = "macos-x86_64";
+#else
 constexpr const char* platform = "linux-x86_64";
+#endif
 #endif
 
 void check(bool ok, const char* why) {
@@ -258,7 +264,7 @@ int main(int argc, char** argv) {
     query(&info);
     check(info.api_major == 1 && info.api_minor == 12
               && std::strcmp(info.id, "rac2-contextual-wrench") == 0
-              && std::strcmp(info.version, "0.1.4") == 0, "plugin query matches manifest");
+              && std::strcmp(info.version, "0.1.5") == 0, "plugin query matches manifest");
 
     openrac_api api{};
     api.size = sizeof api;

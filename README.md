@@ -2,7 +2,7 @@
 
 Throw the OmniWrench while running or jumping, inspired by A Crack in Time. With a weapon drawn, R2 fires through the game's normal weapon controls.
 
-Targets **OpenRAC 1.1.0 and 1.2.0 on Windows and Linux x86-64** with **Ratchet & Clank: Going Commando USA v1.01, Greatest Hits v2.00, and PAL**. The plugin uses OpenRAC mod API 1.12.
+Targets **OpenRAC 1.1.0 and 1.2.0 on Windows and Linux x86-64, macOS x86-64 and arm64, and Android arm64** with **Ratchet & Clank: Going Commando USA v1.01, Greatest Hits v2.00, and PAL**. The plugin uses OpenRAC mod API 1.12.
 
 ## Install
 
@@ -65,3 +65,5 @@ The Linux ZIP is written to `build/dist/`. The build and tests use synthetic inp
 - The [ReRAC2 project](https://github.com/re-rac/rerac2) provided a reference for Going Commando's controls and wrench behavior.
 
 The mod is licensed under [GPL-3.0-or-later](LICENSE). The SDK template and workflow carry the [OpenRAC Mod SDK MIT notice](LICENSE-OPENRAC-SDK).
+
+The build also supports macOS x86-64 and arm64 and Android arm64 (NDK API 28). Android is cross-compiled; its target binaries are not run by CTest on the build host. Native desktop builds can run CTest.

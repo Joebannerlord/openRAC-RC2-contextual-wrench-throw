@@ -3,13 +3,22 @@
   "id": "rac2-contextual-wrench",
   "name": "Contextual Wrench and Fire",
   "author": "Joebannerlord",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "Fire with R2, keep native Lock-On with L2 + R2, and throw the drawn wrench while moving with R2 + Square.",
-  "games": { "rac2": ["ntsc", "ntsc2", "pal"] },
+  "games": {
+    "rac2": [
+      "ntsc",
+      "ntsc2",
+      "pal"
+    ]
+  },
   "api": "1.12",
   "plugin": {
-    "linux-x86_64": "lib/linux-x86_64/rac2_contextual_wrench_014.so",
-    "windows-x86_64": "lib/windows-x86_64/rac2_contextual_wrench_014.dll"
+    "windows-x86_64": "lib/windows-x86_64/rac2_contextual_wrench_015.dll",
+    "linux-x86_64": "lib/linux-x86_64/rac2_contextual_wrench_015.so",
+    "macos-x86_64": "lib/macos-x86_64/rac2_contextual_wrench_015.dylib",
+    "macos-arm64": "lib/macos-arm64/rac2_contextual_wrench_015.dylib",
+    "android-arm64": "lib/android-arm64/rac2_contextual_wrench_015.so"
   },
   "license": "GPL-3.0-or-later",
   "homepage": "https://github.com/Joebannerlord/openRAC-RC2-contextual-wrench-throw"
