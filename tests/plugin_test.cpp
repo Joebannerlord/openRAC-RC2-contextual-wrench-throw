@@ -106,7 +106,7 @@ void draw(int item) {
     set(0x18B050, std::uint32_t{item == 10 ? Square : Circle});
     set(0x18B064, 2);
     set(0x18B068, item);
-    set(hand + 0xAA, std::int16_t{item == 10 ? 0x47 : 0x5D2});
+    set(hand + 0xAA, static_cast<std::int16_t>(item == 10 ? 0x47 : 0x5D2));
     set(0x18C2EC, 4);
     set(wrench_state, std::uint8_t{0});
     set(wrench_thrown, std::uint8_t{0});
